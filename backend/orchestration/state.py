@@ -28,6 +28,7 @@ class AgentState(TypedDict, total=False):
     behavior: Dict[str, Any]
     gap: Dict[str, Any]
     recommendations: List[Dict[str, Any]]
+    opportunities: List[Dict[str, Any]]
     plan: Dict[str, Any]
     reflection: Dict[str, Any]
     available_minutes: int

@@ -145,12 +145,8 @@ export function OnboardingWizard() {
         style={{ background: "rgba(10,8,28,0.9)", borderRight: "1px solid rgba(139,92,246,0.15)" }}>
         {/* Logo */}
         <div className="flex items-center gap-2.5 mb-8">
-          <div className="h-8 w-8 rounded-xl flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
-            <svg viewBox="0 0 24 24" className="h-5 w-5 fill-white">
-              <path d="M12 2C8.5 2 6 4.5 6 7c0 1.8 1 3.4 2.5 4.3L5 20h14l-3.5-8.7C17 10.4 18 8.8 18 7c0-2.5-2.5-5-6-5zm0 2c2.2 0 4 1.5 4 3 0 1.3-.8 2.4-2 3l-2 .7-2-.7c-1.2-.6-2-1.7-2-3 0-1.5 1.8-3 4-3z" />
-            </svg>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/swan-logo.png" alt="BlackSwan" className="h-8 w-8 rounded-xl object-cover" />
           <span className="font-display text-base font-semibold">BlackSwan</span>
         </div>
 

@@ -64,6 +64,8 @@ export interface RecommendationItem {
   novelty_score?: number;
   difficulty?: string;
   estimated_time?: string;
+  deadline?: string;
+  location?: string;
   priority?: string;
   tags?: string[];
   learning_outcome?: string;
@@ -155,12 +157,21 @@ export interface DashboardData {
   behavior?: Record<string, unknown> | null;
   gap?: Record<string, unknown> | null;
   recommendations: RecommendationItem[] | Record<string, unknown>[];
+  opportunities: RecommendationItem[] | Record<string, unknown>[];
   plan?: DailyPlan | Record<string, unknown> | null;
   recent_reflection?: ReflectionResult | Record<string, unknown> | null;
   identity_radar: Record<string, number> | IdentityRadarPoint[] | Record<string, unknown>;
   growth_timeline: GrowthTimelineItem[];
   stats?: Record<string, number>;
   ai_status: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  achievements?: Record<string, any>[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  future_predictions?: Record<string, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  weekly_report?: Record<string, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  agent_activity?: Record<string, any>[];
 }
 
 export interface ChatMessage {

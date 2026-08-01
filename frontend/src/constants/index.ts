@@ -12,17 +12,9 @@ export const AGENTS = [
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Home", icon: "Home" },
-  { href: "/discover", label: "Discover", icon: "Compass" },
   { href: "/recommendations", label: "Recommendations", icon: "Sparkles" },
-  { href: "/opportunities", label: "Opportunities", icon: "Rocket", badge: "New" },
-  { href: "/learn", label: "Learn", icon: "BookOpen" },
   { href: "/planner", label: "Tasks & Habits", icon: "CheckSquare" },
-  { href: "/projects", label: "Projects", icon: "FolderOpen" },
-  { href: "/communities", label: "Communities", icon: "Users" },
-  { href: "/mentors", label: "Mentors", icon: "UserCheck" },
   { href: "/reflection", label: "Reflections", icon: "PenLine" },
-  { href: "/bookmarks", label: "Bookmarks", icon: "Bookmark" },
-  { href: "/analytics", label: "Analytics", icon: "BarChart2" },
   { href: "/chat", label: "Future Self", icon: "MessageCircle" },
   { href: "/profile", label: "Profile", icon: "User" },
   { href: "/settings", label: "Settings", icon: "Settings" },

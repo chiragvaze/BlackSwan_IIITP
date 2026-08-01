@@ -84,11 +84,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* Brand */}
               <div className="flex items-center justify-between px-5 pt-5 pb-4">
                 <Link href="/dashboard" className="flex items-center gap-2.5">
-                  <div className="h-7 w-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-white" aria-label="Swan">
-                      <path d="M12 2C8.5 2 6 4.5 6 7c0 1.8 1 3.4 2.5 4.3L5 20h14l-3.5-8.7C17 10.4 18 8.8 18 7c0-2.5-2.5-5-6-5zm0 2c2.2 0 4 1.5 4 3 0 1.3-.8 2.4-2 3l-2 .7-2-.7c-1.2-.6-2-1.7-2-3 0-1.5 1.8-3 4-3z" />
-                    </svg>
+                  <div className="h-7 w-7 rounded-lg overflow-hidden flex-shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/swan-logo.png" alt="BlackSwan" className="h-7 w-7 object-cover" />
                   </div>
                   <span className="font-display text-base font-semibold tracking-tight">
                     {APP_NAME}<sup className="text-[var(--accent)] text-[9px] ml-0.5">+</sup>
@@ -106,7 +104,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {PRIMARY_NAV.map((item) => {
                   const Icon = iconMap[item.icon] ?? Home;
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                  const hasBadge = "badge" in item && item.badge;
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const hasBadge = "badge" in item && (item as any).badge;
                   return (
                     <Link
                       key={item.href}

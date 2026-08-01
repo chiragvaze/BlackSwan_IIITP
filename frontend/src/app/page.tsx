@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { APP_NAME, FEATURE_CARDS, STATS } from "@/constants";
+import { BlackSwanAnimatedLogo } from "@/components/common/BlackSwanAnimatedLogo";
 
 const iconMap: Record<string, React.ElementType> = {
   Brain,
@@ -22,15 +23,7 @@ const iconMap: Record<string, React.ElementType> = {
   Users,
 };
 
-const IDENTITY_NODES = [
-  { label: "Goals", top: "8%", left: "42%", color: "#c4b5fd" },
-  { label: "Habits", top: "20%", right: "8%", color: "#a78bfa" },
-  { label: "Learning Style", top: "28%", left: "6%", color: "#8b5cf6" },
-  { label: "Interests", top: "52%", left: "4%", color: "#7c3aed" },
-  { label: "Skills", top: "52%", right: "6%", color: "#a78bfa" },
-  { label: "Experiences", bottom: "20%", left: "22%", color: "#8b5cf6" },
-  { label: "Identity", bottom: "20%", right: "14%", color: "#c4b5fd" },
-];
+
 
 export default function LandingPage() {
   return (
@@ -47,12 +40,8 @@ export default function LandingPage() {
       <nav className="relative z-20 flex items-center justify-between px-6 py-4 md:px-10 border-b border-[var(--glass-border)]"
         style={{ background: "rgba(6,6,18,0.85)", backdropFilter: "blur(12px)" }}>
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-full flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)" }}>
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-white" aria-label="Swan">
-              <path d="M12 2C8.5 2 6 4.5 6 7c0 1.8 1 3.4 2.5 4.3L5 20h14l-3.5-8.7C17 10.4 18 8.8 18 7c0-2.5-2.5-5-6-5zm0 2c2.2 0 4 1.5 4 3 0 1.3-.8 2.4-2 3l-2 .7-2-.7c-1.2-.6-2-1.7-2-3 0-1.5 1.8-3 4-3z" />
-            </svg>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/swan-logo.png" alt="BlackSwan" className="h-8 w-8 rounded-full object-cover" style={{ boxShadow: "0 0 12px rgba(212,175,55,0.3)" }} />
           <span className="font-display font-semibold text-lg tracking-tight">
             {APP_NAME}<sup className="text-[var(--accent)] text-[10px] ml-0.5">AI</sup>
           </span>
@@ -150,41 +139,7 @@ export default function LandingPage() {
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.7, delay: 0.15 }}>
-          <div className="relative rounded-2xl overflow-hidden" style={{
-            background: "rgba(13,13,32,0.6)",
-            border: "1px solid rgba(139,92,246,0.2)",
-            minHeight: 340,
-          }}>
-            {/* Center orb */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="relative h-28 w-28">
-                <div className="absolute inset-0 rounded-full glow-orb" style={{ background: "linear-gradient(135deg,#7c3aed44,#a855f744)" }} />
-                <div className="absolute inset-2 rounded-full flex items-center justify-center"
-                  style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)", boxShadow: "0 0 40px rgba(124,58,237,0.5)" }}>
-                  <svg viewBox="0 0 24 24" className="h-12 w-12 fill-white/90" aria-label="Swan icon">
-                    <path d="M12 2C8.5 2 6 4.5 6 7c0 1.8 1 3.4 2.5 4.3L5 20h14l-3.5-8.7C17 10.4 18 8.8 18 7c0-2.5-2.5-5-6-5zm0 2c2.2 0 4 1.5 4 3 0 1.3-.8 2.4-2 3l-2 .7-2-.7c-1.2-.6-2-1.7-2-3 0-1.5 1.8-3 4-3z" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-            {/* Floating nodes */}
-            {IDENTITY_NODES.map((node, i) => (
-              <motion.div key={node.label}
-                className="absolute flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium"
-                style={{
-                  ...node,
-                  background: "rgba(13,13,32,0.85)",
-                  border: `1px solid ${node.color}44`,
-                  color: node.color,
-                  backdropFilter: "blur(8px)",
-                }}
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 3 + i * 0.4, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }}>
-                <div className="h-1.5 w-1.5 rounded-full" style={{ background: node.color }} />
-                {node.label}
-              </motion.div>
-            ))}
-          </div>
+          <BlackSwanAnimatedLogo />
 
           {/* Today's Black Swan Discovery */}
           <div className="rounded-2xl p-4" style={{

@@ -1,238 +1,91 @@
-# ACTION REQUIRED — BlackSwan LLM Provider Refactor
+# ACTION REQUIRED — Hackathon Setup
 
-This file lists every manual step you need to take after the Phase 1 refactor.
-Each action includes what to do, why it is required, exact steps, and the
-expected outcome.
+Welcome to the **BlackSwan** project. To get this running on your local machine or prepare for a demo, follow these critical actions.
 
 ---
 
-## Action 1 — Verify your Groq API key in `backend/.env`
+## Action 1 — Configure Environment Variables
 
-**Status:** ⚠️ Verify before starting the backend
+**Status:** ⚠️ Required
 
 ### What
-
-Confirm that `backend/.env` now contains the Groq credentials under the new
-`LLM_*` variable names.
-
-### Why
-
-The refactor renamed `OPENAI_API_KEY → LLM_API_KEY`. The existing Groq key was
-migrated automatically. However you should confirm the file looks correct before
-restarting the server so there are no surprises.
+You need to set up your `.env` files for both the frontend and backend.
 
 ### Exact Steps
-
-Open `backend/.env` and confirm it contains:
-
-```env
-LLM_PROVIDER=groq
-LLM_API_KEY=gsk_...          ← should be your Groq key (starts with gsk_)
-LLM_MODEL=llama-3.3-70b-versatile
-LLM_BASE_URL=https://api.groq.com/openai/v1
-```
-
-If the key is missing or wrong:
-1. Go to https://console.groq.com/keys
-2. Create a new API key (free account, no credit card)
-3. Copy the key (it starts with `gsk_`)
-4. Paste it as the value of `LLM_API_KEY` in `backend/.env`
-
-### Expected Result
-
-Backend starts with these log lines (no error):
-
-```
-llm_config_validated  provider=groq  model=llama-3.3-70b-versatile
-llm_ready             provider=groq  model=llama-3.3-70b-versatile
-```
+1. Copy the example file in the root directory:
+   ```bash
+   cp .env.example .env
+   cp .env.example frontend/.env.local
+   ```
+2. Open `.env` and set your Groq API key:
+   - `LLM_PROVIDER=groq`
+   - `LLM_API_KEY=gsk_your-api-key`
+3. Set your MongoDB Atlas connection string:
+   - `MONGODB_URI=mongodb+srv://...`
 
 ---
 
-## Action 2 — Restart the backend server
+## Action 2 — Start the Database (MongoDB)
 
-**Status:** Required after any `.env` change
+**Status:** ⚠️ Required
 
 ### What
-
-Stop and restart `uvicorn` so it picks up the renamed environment variables.
-
-### Why
-
-The old process has the old `OPENAI_*` variables cached in memory. The new
-`LLM_*` variables won't be visible until the process restarts.
+BlackSwan requires a running instance of MongoDB to store the Identity Graph, logs, and generated plans.
 
 ### Exact Steps
-
-```powershell
-# In the backend terminal — press Ctrl+C to stop, then:
-cd BlackSwan_IIITP\backend
-..\.venv\Scripts\Activate.ps1
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+If using Docker locally:
+```bash
+docker compose up -d
 ```
-
-### Expected Result
-
-```
-INFO:     Application startup complete.
-```
-
-No `RuntimeError: LLM_API_KEY is not configured` message.
+*If using MongoDB Atlas, simply ensure the URI in your `.env` is correct.*
 
 ---
 
-## Action 3 — Smoke-test AI endpoints (optional but recommended)
+## Action 3 — Start the Backend Server
 
-**Status:** Recommended after restart
+**Status:** ⚠️ Required
 
 ### What
-
-Verify that AI-powered features work end-to-end with Groq.
-
-### Why
-
-Confirms the Groq key is valid and the provider wiring is correct.
+The FastAPI backend runs the LangGraph agents and connects to ChromaDB and MongoDB.
 
 ### Exact Steps
-
-With the backend running, open http://localhost:8000/docs and:
-
-1. **POST /api/agents/run** — triggers the full pipeline (identity → behavior → gap → curator → planner → reflection). Expect a JSON state object back.
-2. **GET /api/dashboard** — returns the dashboard aggregate. Expect `"ai_status": "ready"`.
-3. **POST /api/chat/stream** — sends a message to Future Self Chat. Expect a streamed text response.
-
-Alternatively, run from PowerShell:
-
-```powershell
-# Health check
-curl http://localhost:8000/health
-
-# Verify config via Python
+```bash
 cd backend
-python -c "from utils.config import get_settings; s = get_settings(); print('Provider:', s.llm_provider, '| Model:', s.llm_model)"
-
-# Verify LLM imports
-python -c "from services.llm import acomplete_json, astream_text; print('LLM imports OK')"
+python -m venv .venv
+# Activate venv (Windows: .venv\Scripts\activate | Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
 ```
-
-### Expected Result
-
-- Health endpoint returns `{"status": "ok"}`
-- Config check prints `Provider: groq | Model: llama-3.3-70b-versatile`
-- LLM import check prints `LLM imports OK`
+**Expected Result**: You should see `Application startup complete` and `resources_seeded count=46` in the terminal.
 
 ---
 
-## Action 4 — Remove stale `__pycache__` (if you hit ImportError)
+## Action 4 — Start the Frontend Server
 
-**Status:** Only needed if you see `ModuleNotFoundError: No module named 'services.llm'`
+**Status:** ⚠️ Required
 
 ### What
-
-Delete the cached `.pyc` files from the old flat `services/llm.py`.
-
-### Why
-
-Python's `__pycache__` may still reference the deleted `llm.py` file if the
-virtual environment was active during the refactor.
+The Next.js frontend powers the AI OS Dashboard.
 
 ### Exact Steps
-
-```powershell
-Remove-Item -Recurse -Force backend\services\__pycache__
+```bash
+cd frontend
+npm install
+npm run dev
 ```
-
-Then restart uvicorn (see Action 2).
-
-### Expected Result
-
-No `ImportError`. Backend starts cleanly.
+**Expected Result**: The app is accessible at `http://localhost:3000`.
 
 ---
 
-## Summary Table
+## Action 5 — Enter Presentation Mode
 
-| # | Action | Required? | Effort |
-|---|--------|-----------|--------|
-| 1 | Verify `LLM_API_KEY` in `backend/.env` | ✅ Yes | 1 min |
-| 2 | Restart the backend server | ✅ Yes | 30 sec |
-| 3 | Smoke-test AI endpoints | Recommended | 5 min |
-| 4 | Clear `__pycache__` on ImportError | Only if needed | 30 sec |
-| 5 | Reseed ChromaDB with 46 resources (Phase 2) | ✅ Auto on restart | 0 min |
-| 6 | Run end-to-end pipeline smoke test (Phase 2) | Recommended | 5 min |
-
----
-
-## Phase 2 Actions — Real Agent Intelligence
-
----
-
-## Action 5 — Reseed ChromaDB with the expanded resource corpus
-
-**Status:** ✅ Automatic on backend restart
+**Status:** Recommended for Demo
 
 ### What
-
-The seed corpus grew from 24 to 46 resources across 14 categories (research papers,
-newsletters, competitions, fellowships, Discord communities, open-source projects,
-podcasts). ChromaDB needs to be reseeded so the curator agent retrieves them.
-
-### Why
-
-The curator agent uses semantic search over ChromaDB. New resources won't appear
-in recommendations until they are indexed.
+When showing the app to judges, you want to remove sidebars and distractions.
 
 ### Exact Steps
-
-Restart the backend — seeding is automatic:
-
-```powershell
-cd BlackSwan_IIITP\backend
-..\.venv\Scripts\Activate.ps1
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Look for this startup log line:
-```
-resources_seeded  count=46
-```
-
-**Manual reseed (if needed):**
-```powershell
-..\.venv\Scripts\python.exe -c "
-from database.chroma import connect_chromadb, upsert_resources
-from database.seed_resources import SEED_RESOURCES
-connect_chromadb()
-print('Seeded', upsert_resources(SEED_RESOURCES), 'resources')
-"
-```
-
-### Expected Result
-
-`resources_seeded  count=46` in the startup logs.
-
----
-
-## Action 6 — End-to-end pipeline smoke test
-
-**Status:** Recommended after Phase 2 restart
-
-### What
-
-Trigger the full 6-agent pipeline and verify outputs are personalized and data-grounded.
-
-### Exact Steps
-
-1. Open http://localhost:8000/docs
-2. **POST /api/agents/pipeline** with body `{}`
-3. Verify:
-   - `identity.summary` → 2 specific sentences (no "passionate about")
-   - `gap.gap_summary` → names career + gap dimension + score number
-   - `recommendations[0].why` → references user's specific gap/career + has confidence_score & novelty_score
-   - `reflection.insights` → contains at least one number
-   - `plan.rationale` → names the top resource title
-
-### Expected Result
-
-Rich, specific outputs. If you see "You should learn Python" as a why field,
-the ChromaDB reseed (Action 5) may not have completed — restart the server.
+1. Log in to the application.
+2. Navigate to the Dashboard.
+3. Press `Ctrl + Shift + P` on your keyboard.
+4. The dashboard will instantly scale up and fade out the sidebars. Press it again to exit.

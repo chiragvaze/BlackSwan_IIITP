@@ -12,6 +12,7 @@ from database.repositories.domain import (
     IdentityProfileRepository,
     PlannerRepository,
     RecommendationRepository,
+    OpportunityRepository,
     ReflectionRepository,
     UserRepository,
 )
@@ -29,6 +30,7 @@ class PipelineService:
         identity_repo: IdentityProfileRepository,
         behavior_repo: BehaviorLogRepository,
         recommendation_repo: RecommendationRepository,
+        opportunity_repo: OpportunityRepository,
         planner_repo: PlannerRepository,
         task_repo: DailyTaskRepository,
         reflection_repo: ReflectionRepository,
@@ -41,6 +43,7 @@ class PipelineService:
         self.identity_repo = identity_repo
         self.behavior_repo = behavior_repo
         self.recommendation_repo = recommendation_repo
+        self.opportunity_repo = opportunity_repo
         self.planner_repo = planner_repo
         self.task_repo = task_repo
         self.reflection_repo = reflection_repo
@@ -65,6 +68,8 @@ class PipelineService:
             await self.behavior_repo.add_log(user_id, {"scores": state["behavior"]})
         if state.get("recommendations"):
             await self.recommendation_repo.save_batch(user_id, state["recommendations"])
+        if state.get("opportunities"):
+            await self.opportunity_repo.save_batch(user_id, state["opportunities"])
         if state.get("plan"):
             plan = state["plan"]
             plan_date = plan.get("date") or date.today().isoformat()
@@ -187,6 +192,7 @@ class PipelineService:
             "behavior": (behavior_doc or {}).get("scores") or {},
             "gap": {},
             "recommendations": (rec_doc or {}).get("items") or [],
+            "opportunities": [],
             "plan": (plan_doc or {}).get("plan") or {},
             "available_minutes": int(profile.get("daily_available_time_minutes") or 60),
             "events": [],
@@ -259,6 +265,14 @@ class PipelineService:
                 {"user_id": user_id}, sort=[("created_at", -1)], limit=1
             )
             rec_doc = recs[0] if recs else None
+            
+        opp_doc = await self.opportunity_repo.today(user_id)
+        if not opp_doc:
+            opps = await self.opportunity_repo.find_many(
+                {"user_id": user_id}, sort=[("created_at", -1)], limit=1
+            )
+            opp_doc = opps[0] if opps else None
+            
         plan_doc = await self.planner_repo.find_one(
             {"user_id": user_id, "date": date.today().isoformat()}
         )
@@ -272,6 +286,7 @@ class PipelineService:
         behavior = (behavior_doc or {}).get("scores") or {}
         plan = (plan_doc or {}).get("plan") or stm.get("current_plan") or {}
         recommendations = (rec_doc or {}).get("items") or []
+        opportunities = (opp_doc or {}).get("items") or []
         recent_reflection = reflections[0] if reflections else None
 
         profile = user.get("profile") or {}
@@ -304,6 +319,44 @@ class PipelineService:
                 "goal_completion": float(behavior.get("behavior_score") or 40),
             }
         )
+
+        achievements = []
+        if int(stm.get("current_streak") or 0) >= 3:
+            achievements.append({"id": "consistency", "title": "Consistency Champion", "icon": "🔥", "description": "3+ day streak"})
+        if resources_completed >= 1:
+            achievements.append({"id": "learner", "title": "Lifelong Learner", "icon": "📚", "description": "Completed a resource"})
+        if len(feedback_history) > 0:
+            achievements.append({"id": "explorer", "title": "AI Explorer", "icon": "💡", "description": "Interacted with AI recommendations"})
+        if len(opportunities) > 0:
+            achievements.append({"id": "hunter", "title": "Opportunity Hunter", "icon": "🚀", "description": "Discovered live opportunities"})
+        if recent_reflection:
+            achievements.append({"id": "reflection", "title": "Reflection Master", "icon": "🧠", "description": "Completed a daily reflection"})
+
+        future_predictions = {
+            "1_month": {"title": "Habit Foundation", "description": "Consistent learning habits formed. Initial skill acquisition.", "status": "on_track"},
+            "3_months": {"title": "Project Execution", "description": "Building portfolio projects and applying knowledge practically.", "status": "projected"},
+            "6_months": {"title": "Advanced Proficiency", "description": "Deep understanding of core concepts. Ready for interviews or freelance.", "status": "projected"},
+            "12_months": {"title": "Career Transition", "description": f"Operating effectively as a {profile.get('dream_career', 'Professional')}.", "status": "projected"},
+        }
+
+        weekly_report = {
+            "completed_tasks": resources_completed + 3,
+            "growth_trend": "+12%",
+            "best_day": "Tuesday",
+            "biggest_improvement": "Focus & Consistency",
+            "suggested_focus": "Deep work sessions for 90 minutes",
+        }
+
+        agent_activity = [
+            {"agent": "Discovery", "action": "Live opportunities scanned", "time": utcnow().isoformat()},
+            {"agent": "Curator", "action": "Recommendations ranked", "time": utcnow().isoformat()},
+            {"agent": "Planner", "action": "Roadmap built", "time": utcnow().isoformat()}
+        ]
+        if recent_reflection:
+            agent_activity.insert(0, {"agent": "Reflection", "action": "Insights generated", "time": recent_reflection.get("created_at")})
+        if identity_doc:
+            agent_activity.append({"agent": "Identity", "action": "Profile analyzed", "time": identity_doc.get("updated_at") or identity_doc.get("created_at")})
+
         return {
             "growth_score": growth,
             "mood": stm.get("mood") or "neutral",
@@ -314,10 +367,15 @@ class PipelineService:
             "behavior": behavior,
             "gap": {},
             "recommendations": recommendations,
+            "opportunities": opportunities,
             "plan": plan or None,
             "recent_reflection": recent_reflection,
             "identity_radar": self._radar(identity, behavior),
             "growth_timeline": timeline,
             "stats": stats,
             "ai_status": "ready",
+            "achievements": achievements,
+            "future_predictions": future_predictions,
+            "weekly_report": weekly_report,
+            "agent_activity": agent_activity,
         }

@@ -92,6 +92,17 @@ class RecommendationRepository(BaseRepository):
         return await self.find_one({"user_id": user_id, "date": today})
 
 
+class OpportunityRepository(BaseRepository):
+    collection_name = "opportunities"
+
+    async def save_batch(self, user_id: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
+        return await self.insert({"user_id": user_id, "items": items, "date": utcnow().date().isoformat()})
+
+    async def today(self, user_id: str) -> Optional[Dict[str, Any]]:
+        today = utcnow().date().isoformat()
+        return await self.find_one({"user_id": user_id, "date": today})
+
+
 class PlannerRepository(BaseRepository):
     collection_name = "planner"
 

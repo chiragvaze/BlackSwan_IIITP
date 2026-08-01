@@ -10,6 +10,7 @@ from orchestration.nodes import (
     behavior_node,
     curator_node,
     gap_node,
+    opportunity_node,
     identity_node,
     planner_node,
     reflection_node,
@@ -19,7 +20,7 @@ from utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-AGENT_ORDER = ["identity", "behavior", "gap", "curator", "planner", "reflection"]
+AGENT_ORDER = ["identity", "behavior", "gap", "opportunity", "curator", "planner", "reflection"]
 
 
 def build_graph():
@@ -27,6 +28,7 @@ def build_graph():
     graph.add_node("identity", identity_node)
     graph.add_node("behavior", behavior_node)
     graph.add_node("gap", gap_node)
+    graph.add_node("opportunity", opportunity_node)
     graph.add_node("curator", curator_node)
     graph.add_node("planner", planner_node)
     graph.add_node("reflection", reflection_node)
@@ -34,7 +36,8 @@ def build_graph():
     graph.set_entry_point("identity")
     graph.add_edge("identity", "behavior")
     graph.add_edge("behavior", "gap")
-    graph.add_edge("gap", "curator")
+    graph.add_edge("gap", "opportunity")
+    graph.add_edge("opportunity", "curator")
     graph.add_edge("curator", "planner")
     graph.add_edge("planner", "reflection")
     graph.add_edge("reflection", END)
@@ -140,6 +143,7 @@ class OrchestratorService:
             "identity": identity_node,
             "behavior": behavior_node,
             "gap": gap_node,
+            "opportunity": opportunity_node,
             "curator": curator_node,
             "planner": planner_node,
             "reflection": reflection_node,

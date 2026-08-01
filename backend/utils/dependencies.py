@@ -14,6 +14,7 @@ from database.repositories.domain import (
     IdentityProfileRepository,
     PlannerRepository,
     RecommendationRepository,
+    OpportunityRepository,
     ReflectionRepository,
     SettingsRepository,
     ShortTermMemoryRepository,
@@ -47,6 +48,12 @@ def get_recommendation_repo(
     db: Annotated[AsyncIOMotorDatabase, Depends(get_db)]
 ) -> RecommendationRepository:
     return RecommendationRepository(db)
+
+
+def get_opportunity_repo(
+    db: Annotated[AsyncIOMotorDatabase, Depends(get_db)]
+) -> OpportunityRepository:
+    return OpportunityRepository(db)
 
 
 def get_planner_repo(

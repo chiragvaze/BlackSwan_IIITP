@@ -1,26 +1,28 @@
-# FutureSelf OS
+# BlackSwan (FutureSelf OS)
 
-Agentic AI Operating System that transforms passive digital consumption into purposeful personal growth.
+An Agentic AI Operating System that transforms passive digital consumption into purposeful personal growth.
 
-## Status
+## Status: 100% Feature Complete
 
-Production-ready local implementation matching the PRD and Frontend Architecture Specification in `/documents`.
+Production-ready local implementation built over 5 phases.
 
 - Six LangGraph-orchestrated agents
+- Live Discovery Engine (API integration with NewsData, GitHub, Google Books)
 - MongoDB long-term memory + ChromaDB RAG
 - Future Self Chat (streaming)
-- Premium Next.js AI OS frontend (glass, aurora, AI Control Center)
+- Premium Next.js AI OS frontend (glass, aurora, Presentation Mode)
 
 ## Documentation
 
 | Document | Description |
 |----------|-------------|
-| [Installation Guide](docs/INSTALLATION.md) | Setup and environment |
-| [Development Guide](docs/DEVELOPMENT.md) | Local development workflow |
-| [Architecture Overview](docs/ARCHITECTURE.md) | System design |
-| [Folder Structure](docs/FOLDER_STRUCTURE.md) | Codebase layout |
-| [API Documentation](docs/API.md) | REST + SSE endpoints |
-| [Deployment Guide](docs/DEPLOYMENT.md) | Vercel + Render |
+| [Final Report](docs/FINAL_PROJECT_REPORT.md) | Summary of Phase 5 Completion |
+| [Demo Guide](docs/DEMO.md) | Hackathon Presentation Script |
+| [Judge Q&A](docs/PRESENTATION_GUIDE.md) | Architectural Cheat Sheet |
+| [Deployment](docs/DEPLOYMENT.md) | Vercel & Render Guide |
+| [Testing](docs/TESTING.md) | QA Checklist |
+| [Changelog](docs/CHANGELOG.md) | Phase History |
+| [Known Limitations](docs/KNOWN_LIMITATIONS.md) | API & Architecture Constraints |
 
 Product requirements live in `/documents`.
 

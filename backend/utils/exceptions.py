@@ -68,31 +68,46 @@ class ValidationAppError(AppError):
         )
 
 
-async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+def _cors_headers(request: Request) -> dict:
+    """Return CORS headers so browser does not block error responses."""
+    origin = request.headers.get("origin", "")
+    return {
+        "Access-Control-Allow-Origin": origin or "*",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Request-ID",
+    }
+
+
+async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     logger.warning("app_error", code=exc.code, message=exc.message, details=exc.details)
     return JSONResponse(
         status_code=exc.status_code,
         content={
+            "detail": exc.message,
             "error": {
                 "code": exc.code,
                 "message": exc.message,
                 "details": exc.details,
-            }
+            },
         },
+        headers=_cors_headers(request),
     )
 
 
-async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
+async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.error("unhandled_error", error=str(exc), exc_info=True)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
+            "detail": "An unexpected error occurred",
             "error": {
                 "code": "internal_error",
                 "message": "An unexpected error occurred",
                 "details": None,
-            }
+            },
         },
+        headers=_cors_headers(request),
     )
 
 

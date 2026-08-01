@@ -105,12 +105,8 @@ export default function RegisterPage() {
         <div className="w-full max-w-sm z-10">
           {/* Logo */}
           <div className="flex flex-col items-center gap-2 mb-6">
-            <div className="h-12 w-12 rounded-2xl flex items-center justify-center mb-1"
-              style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)", boxShadow: "0 0 24px rgba(124,58,237,0.4)" }}>
-              <svg viewBox="0 0 24 24" className="h-7 w-7 fill-white" aria-label="Swan">
-                <path d="M12 2C8.5 2 6 4.5 6 7c0 1.8 1 3.4 2.5 4.3L5 20h14l-3.5-8.7C17 10.4 18 8.8 18 7c0-2.5-2.5-5-6-5zm0 2c2.2 0 4 1.5 4 3 0 1.3-.8 2.4-2 3l-2 .7-2-.7c-1.2-.6-2-1.7-2-3 0-1.5 1.8-3 4-3z" />
-              </svg>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/swan-logo.png" alt="BlackSwan Logo" className="h-14 w-14 object-cover rounded-2xl" style={{ boxShadow: "0 0 24px rgba(212,175,55,0.3)" }} />
             <span className="font-display text-xl font-semibold">
               {APP_NAME}<sup className="text-[var(--accent)] text-[10px] ml-0.5">AI</sup>
             </span>

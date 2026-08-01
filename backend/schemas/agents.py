@@ -65,6 +65,25 @@ class RecommendationItem(BaseModel):
     relevance_score: float = Field(default=0.0, ge=0, le=100)
 
 
+class OpportunityItem(BaseModel):
+    title: str
+    category: str = "general"
+    description: str
+    source: str = ""
+    url: str = ""
+    why_this: str = ""
+    why_now: str = ""
+    expected_impact: str = ""
+    confidence_score: float = Field(default=0.0, ge=0, le=100)
+    novelty_score: float = Field(default=0.0, ge=0, le=100)
+    difficulty: str = "intermediate"
+    estimated_time: str = "unknown"
+    deadline: Optional[str] = None
+    location: Optional[str] = None
+    tags: List[str] = Field(default_factory=list)
+    next_action: str = ""
+
+
 class PlanBlock(BaseModel):
     time_of_day: Literal["morning", "afternoon", "evening", "reflection", "unknown"] = "unknown"
     start_time: str
@@ -120,6 +139,7 @@ class ChatRequest(BaseModel):
 class AgentRunRequest(BaseModel):
     behavior: Optional[BehaviorInput] = None
     reflection: Optional[ReflectionInput] = None
+    opportunities: Optional[List[Dict[str, Any]]] = None
     force_refresh: bool = False
 
 
@@ -139,9 +159,14 @@ class DashboardResponse(BaseModel):
     behavior: Optional[Dict[str, Any]] = None
     gap: Optional[Dict[str, Any]] = None
     recommendations: List[Dict[str, Any]] = Field(default_factory=list)
+    opportunities: List[Dict[str, Any]] = Field(default_factory=list)
     plan: Optional[Dict[str, Any]] = None
     recent_reflection: Optional[Dict[str, Any]] = None
     identity_radar: Dict[str, Any] = Field(default_factory=dict)
     growth_timeline: List[Dict[str, Any]] = Field(default_factory=list)
     stats: Dict[str, Any] = Field(default_factory=dict)
     ai_status: str = "idle"
+    agent_activity: List[Dict[str, Any]] = Field(default_factory=list)
+    achievements: List[Dict[str, Any]] = Field(default_factory=list)
+    future_predictions: Optional[Dict[str, Any]] = None
+    weekly_report: Optional[Dict[str, Any]] = None

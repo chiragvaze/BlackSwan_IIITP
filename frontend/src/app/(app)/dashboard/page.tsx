@@ -1,22 +1,27 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
-  Flame, Target, ArrowRight,
-  TrendingUp, BookOpen, Headphones, PlayCircle,
-  FileText, FolderOpen, Users, ChevronRight,
-  Sparkles, MoreHorizontal, CheckCircle2, X
+  Flame, Target, Sparkles, CheckCircle2, Play, RefreshCw
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { SkeletonBlock } from "@/components/common/LoadingSkeleton";
+import { useQueryClient } from "@tanstack/react-query";
+import { agentsApi } from "@/services/api";
 import { useDashboard } from "@/features/analytics/hooks";
 import { pageTransition } from "@/animations/variants";
 import { useAuthStore } from "@/store/auth";
 import { cn } from "@/utils/cn";
 import type { RecommendationItem, PlanBlock } from "@/types";
 
-function GrowthRingMini({ value }: { value: number }) {
+// Import new components
+import { AgentProgress } from "@/components/dashboard/AgentProgress";
+import { FutureSelfModal } from "@/components/dashboard/FutureSelfModal";
+import { WeeklyReflection } from "@/components/dashboard/WeeklyReflection";
+import { Achievements } from "@/components/dashboard/Achievements";
+import { AIActivityPanel } from "@/components/dashboard/AIActivityPanel";
+import { RecommendationModal } from "@/components/common/RecommendationModal";
+
+const GrowthRingMini = React.memo(function GrowthRingMini({ value }: { value: number }) {
   const r = 38;
   const circ = 2 * Math.PI * r;
   const offset = circ - (value / 100) * circ;
@@ -41,9 +46,9 @@ function GrowthRingMini({ value }: { value: number }) {
       </div>
     </div>
   );
-}
+});
 
-function RecommendCard({ item, onClick }: { item: RecommendationItem; onClick: () => void }) {
+const RecommendCard = React.memo(function RecommendCard({ item, onClick }: { item: RecommendationItem; onClick: () => void }) {
   const typeColors: Record<string, string> = {
     course: "#8b5cf6", book: "#a78bfa", podcast: "#7c3aed", hackathon: "#fbbf24", opportunity: "#c4b5fd",
   };
@@ -82,12 +87,41 @@ function RecommendCard({ item, onClick }: { item: RecommendationItem; onClick: (
       </div>
     </button>
   );
-}
+});
 
 export default function DashboardPage() {
   const { data, isLoading } = useDashboard();
   const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
+  
   const [selectedRec, setSelectedRec] = useState<RecommendationItem | null>(null);
+  const [showFutureSelf, setShowFutureSelf] = useState(false);
+  const [presentationMode, setPresentationMode] = useState(false);
+  const [isRunningPipeline, setIsRunningPipeline] = useState(false);
+
+  const handleAnalyzeGrowth = async () => {
+    setIsRunningPipeline(true);
+    try {
+      await agentsApi.pipeline({});
+      await queryClient.invalidateQueries();
+    } catch (err) {
+      console.error("Pipeline failed", err);
+    } finally {
+      setIsRunningPipeline(false);
+    }
+  };
+
+  // Presentation Mode toggle (Ctrl+Shift+P)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setPresentationMode((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -95,12 +129,19 @@ export default function DashboardPage() {
   
   const growthScore = data?.growth_score ?? 0;
   const recommendations = ((data?.recommendations ?? []) as RecommendationItem[]).slice(0, 5);
+  const opportunities = ((data?.opportunities ?? []) as RecommendationItem[]).slice(0, 5);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const planBlocks = ((data?.plan as any)?.blocks ?? []) as PlanBlock[];
   const streak = data?.current_streak ?? 0;
   const stats = data?.stats ?? { resources_completed: 0, opportunities_explored: 0, skills_learned: 0 };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const achievements = (data?.achievements ?? []) as any;
+  const futurePredictions = data?.future_predictions ?? {};
+  const weeklyReport = data?.weekly_report;
+  const agentActivity = data?.agent_activity ?? [];
   
-  // Dynamic Identity mapping
-  const identity = data?.identity ?? {};
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const identity = (data?.identity as any) ?? {};
   const dynamicIdentityItems = [
     { label: "Goals", value: `${(identity.goals?.length || 0)} active`, color: "#8b5cf6" },
     { label: "Skills", value: `${(identity.skills?.length || 0)} developing`, color: "#a78bfa" },
@@ -118,27 +159,51 @@ export default function DashboardPage() {
     dynamicCategories.push({ label: "Discover", icon: Target, color: "#8b5cf6" });
   }
 
-  // Generate 7-day streak mock visual based on current streak
   const STREAK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
   const STREAK_DONE = STREAK_DAYS.map((_, i) => i < Math.min(streak, 7));
 
   return (
     <motion.div
-      className="flex gap-5 min-h-0"
+      className={cn("flex gap-5 min-h-0 transition-all duration-500", presentationMode && "scale-[1.02] transform-origin-top")}
       initial={pageTransition.initial}
       animate={pageTransition.animate}
       transition={pageTransition.transition}>
       
       {/* ── Center column ── */}
       <div className="flex-1 min-w-0 space-y-5 pb-10">
+        
+        {/* Presentation Mode Warning */}
+        <AnimatePresence>
+          {presentationMode && (
+            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="p-3 bg-[var(--accent)] text-white text-xs font-bold rounded-xl text-center shadow-lg">
+              Presentation Mode Active (Press Ctrl+Shift+P to exit)
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Greeting + Growth Score */}
         <div className="flex items-start gap-4 rounded-2xl p-5"
           style={{ background: "rgba(13,13,32,0.55)", border: "1px solid rgba(139,92,246,0.15)" }}>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-display text-xl font-bold mb-0.5">
-              {greet}, <span style={{ color: "var(--accent)" }}>{firstName}!</span> 👋
-            </h1>
-            <p className="text-sm text-[var(--muted)]">Here&apos;s what&apos;s happening in your growth journey today.</p>
+          <div className="flex-1 min-w-0 flex flex-col justify-between">
+            <div>
+              <h1 className="font-display text-xl font-bold mb-0.5">
+                {greet}, <span style={{ color: "var(--accent)" }}>{firstName}!</span> 👋
+              </h1>
+              <p className="text-sm text-[var(--muted)]">Here&apos;s what&apos;s happening in your growth journey today.</p>
+            </div>
+            
+            <button 
+              onClick={handleAnalyzeGrowth} 
+              disabled={isRunningPipeline || isLoading}
+              className="mt-4 w-fit flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[#7c3aed] text-white text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isRunningPipeline ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4" />
+              )}
+              {isRunningPipeline ? "Analyzing Growth..." : "Analyze My Growth"}
+            </button>
           </div>
           <div className="flex items-center gap-4 flex-shrink-0">
             <div className="text-right">
@@ -152,71 +217,109 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Evolving Identity */}
-        <div className="rounded-2xl p-4" style={{ background: "rgba(13,13,32,0.55)", border: "1px solid rgba(139,92,246,0.15)" }}>
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--muted)]">Your Evolving Identity</p>
-            <button className="text-[10px] flex items-center gap-1" style={{ color: "var(--accent)" }}>
-              View Profile <ChevronRight className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {dynamicIdentityItems.map((item) => (
-              <div key={item.label} className="flex-shrink-0 flex flex-col items-center gap-1 rounded-xl p-3 min-w-[90px]"
-                style={{ background: `${item.color}10`, border: `1px solid ${item.color}25` }}>
-                <p className="text-[10px] font-medium" style={{ color: item.color }}>{item.label}</p>
-                <p className="text-[10px] text-[var(--muted)] text-center leading-tight">{item.value}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Loading State: Agent Progress */}
+        {isLoading ? (
+           <AgentProgress />
+        ) : (
+          <>
+            {/* Weekly Reflection & Achievements */}
+            {weeklyReport && <WeeklyReflection report={weeklyReport} />}
+            {achievements.length > 0 && <Achievements achievements={achievements} />}
 
-        {/* Recommended For You */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
+            {/* Black Swan Opportunities (Elevated) */}
             <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="text-sm font-semibold text-[var(--foreground)]">Curated For You</h2>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Flame className="h-4 w-4 text-[#fbbf24]" />
+                    <h2 className="text-sm font-semibold text-[var(--foreground)]">Black Swan Opportunities</h2>
+                    <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[9px] font-bold uppercase rounded flex items-center gap-1">
+                      <div className="h-1.5 w-1.5 bg-red-500 rounded-full animate-pulse" /> Live
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-[var(--muted)] ml-6">Real-world opportunities curated from the live internet</p>
+                </div>
               </div>
-              <p className="text-[10px] text-[var(--muted)] ml-6">AI-selected based on your growth gap</p>
+              <div className="flex gap-3 overflow-x-auto pb-2 px-1">
+                {opportunities.length > 0 ? (
+                  opportunities.map((item, i) => <RecommendCard key={i} item={item} onClick={() => setSelectedRec(item)} />)
+                ) : (
+                  <div className="p-4 rounded-xl border border-[rgba(139,92,246,0.2)] bg-[rgba(13,13,32,0.5)] w-full flex items-center justify-center">
+                     <p className="text-xs text-[var(--muted)]">No live opportunities found right now. Check back later!</p>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-          {isLoading ? (
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {Array.from({ length: 4 }).map((_, i) => <SkeletonBlock key={i} className="h-52 w-48 flex-shrink-0 rounded-2xl" />)}
-            </div>
-          ) : (
-            <div className="flex gap-3 overflow-x-auto pb-2 px-1">
-              {recommendations.length > 0 ? (
-                recommendations.map((item, i) => <RecommendCard key={i} item={item} onClick={() => setSelectedRec(item)} />)
-              ) : (
-                <p className="text-xs text-[var(--muted)]">No recommendations generated yet. Chat with your agent to get started!</p>
-              )}
-            </div>
-          )}
-        </div>
 
-        {/* Explore by Category */}
-        {recommendations.length > 0 && (
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--foreground)] mb-3">Explore Topics</h2>
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-              {dynamicCategories.map(({ icon: Icon, label, color }) => (
-                <button key={label}
-                  className="flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors hover:bg-[var(--sidebar-hover)]"
-                  style={{ background: "rgba(13,13,32,0.5)", border: "1px solid rgba(139,92,246,0.1)" }}>
-                  <Icon className="h-5 w-5" style={{ color }} />
-                  <span className="text-[10px] text-[var(--muted)]">{label}</span>
+            {/* Evolving Identity */}
+            <div className="rounded-2xl p-4" style={{ background: "rgba(13,13,32,0.55)", border: "1px solid rgba(139,92,246,0.15)" }}>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--muted)]">Your Evolving Identity</p>
+                <button onClick={() => setShowFutureSelf(true)} className="text-[10px] flex items-center gap-1 px-2 py-1 rounded bg-[rgba(139,92,246,0.1)] hover:bg-[rgba(139,92,246,0.2)] transition-colors" style={{ color: "var(--accent)" }}>
+                  <Sparkles className="h-3 w-3" /> Meet Future Self
                 </button>
-              ))}
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {dynamicIdentityItems.map((item) => (
+                  <div key={item.label} className="flex-shrink-0 flex flex-col items-center gap-1 rounded-xl p-3 min-w-[90px]"
+                    style={{ background: `${item.color}10`, border: `1px solid ${item.color}25` }}>
+                    <p className="text-[10px] font-medium" style={{ color: item.color }}>{item.label}</p>
+                    <p className="text-[10px] text-[var(--muted)] text-center leading-tight">{item.value}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+
+            {/* Recommended For You */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                    <h2 className="text-sm font-semibold text-[var(--foreground)]">Curated For You</h2>
+                  </div>
+                  <p className="text-[10px] text-[var(--muted)] ml-6">AI-selected based on your growth gap</p>
+                </div>
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-2 px-1">
+                {recommendations.length > 0 ? (
+                  recommendations.map((item, i) => <RecommendCard key={i} item={item} onClick={() => setSelectedRec(item)} />)
+                ) : (
+                  <div className="p-8 text-center rounded-2xl border border-dashed border-[rgba(139,92,246,0.3)]">
+                    <p className="text-xs text-[var(--muted)]">Tell BlackSwan about yourself to get personalized resources.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Explore by Category */}
+            {recommendations.length > 0 && (
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--foreground)] mb-3">Explore Topics</h2>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {dynamicCategories.map(({ icon: Icon, label, color }) => (
+                    <button key={label}
+                      className="flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors hover:bg-[var(--sidebar-hover)]"
+                      style={{ background: "rgba(13,13,32,0.5)", border: "1px solid rgba(139,92,246,0.1)" }}>
+                      <Icon className="h-5 w-5" style={{ color }} />
+                      <span className="text-[10px] text-[var(--muted)]">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
       {/* ── Right sidebar ── */}
-      <div className="hidden xl:flex w-72 flex-shrink-0 flex-col gap-4">
+      <div className={cn("hidden xl:flex w-72 flex-shrink-0 flex-col gap-4", presentationMode && "opacity-20 hover:opacity-100 transition-opacity duration-300")}>
+        
+        {/* Agent Transparency */}
+        {!isLoading && agentActivity.length > 0 && (
+           <AIActivityPanel activity={agentActivity} />
+        )}
+
         {/* Today's Plan */}
         <div className="rounded-2xl p-4" style={{ background: "rgba(13,13,32,0.65)", border: "1px solid rgba(139,92,246,0.15)" }}>
           <div className="flex items-center justify-between mb-3">
@@ -225,7 +328,10 @@ export default function DashboardPage() {
           <p className="text-[10px] text-[var(--muted)] mb-3">{new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>
           
           {isLoading ? (
-            <div className="space-y-3"><SkeletonBlock className="h-10 rounded-lg"/><SkeletonBlock className="h-10 rounded-lg"/></div>
+            <div className="space-y-3">
+              <div className="h-10 rounded-lg bg-[rgba(255,255,255,0.05)] animate-pulse" />
+              <div className="h-10 rounded-lg bg-[rgba(255,255,255,0.05)] animate-pulse" />
+            </div>
           ) : planBlocks.length > 0 ? (
             <div className="space-y-4">
               {planBlocks.map((item, idx) => (
@@ -246,7 +352,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-             <p className="text-xs text-[var(--muted)]">No plan for today yet.</p>
+             <p className="text-xs text-[var(--muted)]">No plan for today yet. Chat with the Planner agent.</p>
           )}
         </div>
 
@@ -296,73 +402,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Recommendation Modal */}
+      {/* Modals */}
       <AnimatePresence>
         {selectedRec && (
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            onClick={() => setSelectedRec(null)}
-          >
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 10 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 shadow-2xl flex flex-col gap-6"
-              style={{ background: "#0d0d20", border: "1px solid rgba(139,92,246,0.2)" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button onClick={() => setSelectedRec(null)} className="absolute top-4 right-4 p-2 rounded-full bg-[rgba(255,255,255,0.05)] text-[var(--muted)] hover:text-white hover:bg-[rgba(255,255,255,0.1)] transition-colors">
-                <X className="h-5 w-5" />
-              </button>
-              
-              <div>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize inline-flex mb-3" style={{ background: `rgba(139,92,246,0.2)`, color: "#a855f7" }}>
-                  {selectedRec.category || selectedRec.type || "Resource"}
-                </span>
-                <h2 className="text-2xl font-bold text-white mb-2 leading-tight">{selectedRec.title}</h2>
-                <p className="text-sm text-[var(--muted)] leading-relaxed">{selectedRec.description}</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <div className="p-4 rounded-xl bg-[rgba(139,92,246,0.05)] border border-[rgba(139,92,246,0.1)]">
-                    <h3 className="text-xs font-semibold text-[var(--accent)] mb-2 flex items-center gap-1.5"><Target className="h-4 w-4"/> Why This?</h3>
-                    <p className="text-xs text-[var(--muted)] leading-relaxed">{selectedRec.why_this || selectedRec.why}</p>
-                 </div>
-                 <div className="p-4 rounded-xl bg-[rgba(52,211,153,0.05)] border border-[rgba(52,211,153,0.1)]">
-                    <h3 className="text-xs font-semibold text-[#34d399] mb-2 flex items-center gap-1.5"><Flame className="h-4 w-4"/> Why Now?</h3>
-                    <p className="text-xs text-[var(--muted)] leading-relaxed">{selectedRec.why_now || "This is perfectly timed for your current identity trajectory."}</p>
-                 </div>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-white mb-1">Expected Impact</h3>
-                  <p className="text-xs text-[var(--muted)]">{selectedRec.expected_impact || "Accelerated growth in your primary focus area."}</p>
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-white mb-1">What if ignored?</h3>
-                  <p className="text-xs text-[var(--muted)]">{selectedRec.what_if_ignored || "You risk stagnating on your current growth gap."}</p>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl border border-[var(--glass-border)] bg-[rgba(0,0,0,0.2)] mt-2">
-                <h3 className="text-sm font-semibold text-white mb-2">Next Action</h3>
-                <p className="text-sm text-[var(--muted)]">{selectedRec.next_action || "Block off time today to explore this."}</p>
-                
-                <div className="flex gap-3 mt-4">
-                   {selectedRec.url && (
-                     <a href={selectedRec.url} target="_blank" rel="noreferrer" className="flex-1 py-2.5 rounded-lg bg-[var(--accent)] text-white text-sm font-semibold hover:bg-[#7c3aed] transition-colors text-center">
-                       Open Resource
-                     </a>
-                   )}
-                   <button className="flex-1 py-2.5 rounded-lg border border-[var(--glass-border)] text-white text-sm font-semibold hover:bg-[rgba(255,255,255,0.05)] transition-colors">
-                     Add to Plan
-                   </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
+          <RecommendationModal item={selectedRec} onClose={() => setSelectedRec(null)} />
+        )}
+        {showFutureSelf && Object.keys(futurePredictions).length > 0 && (
+          <FutureSelfModal predictions={futurePredictions} onClose={() => setShowFutureSelf(false)} />
         )}
       </AnimatePresence>
+
     </motion.div>
   );
 }

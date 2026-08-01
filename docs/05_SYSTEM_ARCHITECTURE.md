@@ -13,6 +13,7 @@ graph TD
     subgraph AI Orchestration Layer
         Pipeline --> Identity[Identity Agent]
         Pipeline --> Gap[Growth Gap Agent]
+        Pipeline --> Opportunity[Opportunity Agent / Discovery Engine]
         Pipeline --> Curator[Curator Agent]
         Pipeline --> Planner[Planner Agent]
         Pipeline --> Reflection[Reflection Agent]
@@ -28,6 +29,7 @@ graph TD
     subgraph LLM Provider Layer
         Identity --> Groq[Groq API via HTTP]
         Gap --> Groq
+        Opportunity --> Groq
         Curator --> Groq
         Planner --> Groq
         Reflection --> Groq
@@ -50,6 +52,7 @@ A modular FastAPI application. The `routes` layer handles HTTP concerns, delegat
 Instead of a single massive prompt, intelligence is divided into highly specialized, isolated agents:
 - **Identity Agent:** Analyzes onboarding data to build the initial profile.
 - **Gap Agent:** Compares current skills against dream career requirements to define the "Growth Gap."
+- **Opportunity Agent (Discovery Engine):** Searches live external APIs (GitHub, Google Books, NewsAPI) and uses an LLM to rank real-world opportunities based on relevance, novelty, and urgency.
 - **Curator Agent:** Retrieves candidates from ChromaDB and ranks them using the LLM based on the Growth Gap.
 - **Planner Agent:** Takes curated items and the user's available time/mood to construct a schedule.
 - **Reflection Agent:** Analyzes end-of-day input to extract insights and update mood.

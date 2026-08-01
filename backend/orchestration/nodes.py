@@ -14,6 +14,7 @@ from agents.planner.agent import run_planner_agent
 from agents.reflection.agent import run_reflection_agent
 from orchestration.state import AgentState, event
 from schemas.agents import BehaviorInput, ReflectionInput
+from services.discovery.discovery_service import DiscoveryService
 
 
 async def identity_node(state: AgentState) -> AgentState:
@@ -119,6 +120,33 @@ async def curator_node(state: AgentState) -> AgentState:
                 progress=1.0,
                 reasoning=f"Curated {len(payload)} personalized resources (mood: {mood})",
                 data={"count": len(payload)},
+            ),
+        ],
+    }
+
+
+async def opportunity_node(state: AgentState) -> AgentState:
+    identity = state.get("identity") or {}
+    gap = state.get("gap") or {}
+    
+    discovery = DiscoveryService()
+    items = await discovery.discover_opportunities(identity, gap)
+    
+    return {
+        "opportunities": items,
+        "events": [
+            event(
+                "opportunity",
+                "started",
+                progress=0.1,
+                reasoning="Scanning external APIs for real-world opportunities",
+            ),
+            event(
+                "opportunity",
+                "completed",
+                progress=1.0,
+                reasoning=f"Discovered {len(items)} Black Swan opportunities",
+                data={"count": len(items)},
             ),
         ],
     }
