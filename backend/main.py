@@ -24,6 +24,18 @@ logger = get_logger(__name__)
 async def lifespan(_: FastAPI):
     settings = get_settings()
     logger.info("startup", environment=settings.environment)
+
+    # Validate LLM configuration before anything else — fail fast with a
+    # clear message rather than a cryptic error on the first AI request.
+    from services.llm.service import validate_llm_config
+
+    validate_llm_config()
+    logger.info(
+        "llm_ready",
+        provider=settings.llm_provider,
+        model=settings.llm_model,
+    )
+
     await connect_mongodb()
     connect_chromadb()
     count = upsert_resources(SEED_RESOURCES)

@@ -30,7 +30,7 @@ Product requirements live in `/documents`.
 # 1. Copy environment
 cp .env.example .env
 cp .env.example frontend/.env.local
-# Set JWT_SECRET (32+ chars) and optionally OPENAI_API_KEY
+# Set JWT_SECRET (32+ chars) and LLM_API_KEY (Groq key from console.groq.com)
 
 # 2. Start MongoDB
 docker compose up -d
@@ -61,7 +61,7 @@ curl http://localhost:8000/ready
 ## Stack
 
 - **Frontend:** Next.js, TypeScript, Tailwind, Framer Motion, shadcn/ui
-- **Backend:** FastAPI, LangGraph, LangChain, OpenAI
+- **Backend:** FastAPI, LangGraph, LangChain, Groq (provider-agnostic LLM layer; OpenAI-compatible)
 - **Data:** MongoDB (long-term memory), ChromaDB (semantic retrieval)
 
 ## License

@@ -274,11 +274,32 @@ class PipelineService:
         recommendations = (rec_doc or {}).get("items") or []
         recent_reflection = reflections[0] if reflections else None
 
+        profile = user.get("profile") or {}
+        feedback_history = profile.get("recommendation_feedback") or []
+        completed_items = [f for f in feedback_history if f.get("action") == "complete"]
+        
+        # Calculate dynamic stats
+        resources_completed = len(completed_items)
+        learning_hours = round(sum(
+            int(str(f.get("item", {}).get("estimated_time", "30")).split()[0]) / 60
+            for f in completed_items if str(f.get("item", {}).get("estimated_time", "30")).split()[0].isdigit()
+        ), 1)
+        skills_learned = len(identity.get("skills", []))
+        
+        stats = {
+            "resources_completed": resources_completed,
+            "learning_hours": learning_hours,
+            "skills_learned": skills_learned,
+            "books_read": len([f for f in completed_items if f.get("item", {}).get("resource_type") == "book"]),
+            "courses_finished": len([f for f in completed_items if f.get("item", {}).get("resource_type") == "course"]),
+            "opportunities_explored": len(feedback_history),
+        }
+
         growth = calculate_growth_score(
             {
                 "habits": float(behavior.get("discipline_score") or 40),
                 "consistency": float(behavior.get("consistency_score") or 40),
-                "learning_progress": min(100.0, len(recommendations) * 12 + 30),
+                "learning_progress": min(100.0, resources_completed * 10 + 30),
                 "reflection": 80.0 if recent_reflection else 35.0,
                 "goal_completion": float(behavior.get("behavior_score") or 40),
             }
@@ -288,9 +309,7 @@ class PipelineService:
             "mood": stm.get("mood") or "neutral",
             "current_streak": int(stm.get("current_streak") or 0),
             "today_mission": plan.get("mission") or "Complete your identity-aligned practice block",
-            "today_goal": (user.get("profile") or {}).get("goals", ["Become your future self"])[0]
-            if (user.get("profile") or {}).get("goals")
-            else "Become your future self",
+            "today_goal": profile.get("goals", ["Become your future self"])[0] if profile.get("goals") else "Become your future self",
             "identity": identity,
             "behavior": behavior,
             "gap": {},
@@ -299,5 +318,6 @@ class PipelineService:
             "recent_reflection": recent_reflection,
             "identity_radar": self._radar(identity, behavior),
             "growth_timeline": timeline,
+            "stats": stats,
             "ai_status": "ready",
         }

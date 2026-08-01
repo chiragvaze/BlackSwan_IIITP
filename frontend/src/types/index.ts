@@ -53,16 +53,31 @@ export interface OnboardingPayload {
 
 export interface RecommendationItem {
   title: string;
+  category?: string;
   description: string;
-  summary?: string;
-  type: string;
-  content_type?: string;
-  source: string;
-  url?: string;
+  why_this?: string;
+  why_now?: string;
+  expected_impact?: string;
+  what_if_ignored?: string;
+  next_action?: string;
+  confidence_score?: number;
+  novelty_score?: number;
   difficulty?: string;
-  duration?: string;
+  estimated_time?: string;
+  priority?: string;
   tags?: string[];
-  why: string;
+  learning_outcome?: string;
+  resource_type?: string;
+  source: string;
+  thumbnail?: string;
+
+  // Legacy fields
+  summary?: string;
+  type?: string;
+  content_type?: string;
+  url?: string;
+  duration?: string;
+  why?: string;
   author?: string;
   impact_score?: number;
   relevance_score?: number;
@@ -76,6 +91,7 @@ export interface RecommendationActionPayload {
 }
 
 export interface PlanBlock {
+  time_of_day?: "morning" | "afternoon" | "evening" | "reflection" | "unknown";
   start_time: string;
   end_time: string;
   activity: string;
@@ -143,6 +159,7 @@ export interface DashboardData {
   recent_reflection?: ReflectionResult | Record<string, unknown> | null;
   identity_radar: Record<string, number> | IdentityRadarPoint[] | Record<string, unknown>;
   growth_timeline: GrowthTimelineItem[];
+  stats?: Record<string, number>;
   ai_status: string;
 }
 

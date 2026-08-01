@@ -38,19 +38,35 @@ class GrowthGap(BaseModel):
 
 class RecommendationItem(BaseModel):
     title: str
+    category: str = "general"
     description: str
-    type: str
-    source: str
-    url: str = ""
+    why_this: str = ""
+    why_now: str = ""
+    expected_impact: str = ""
+    what_if_ignored: str = ""
+    next_action: str = ""
+    confidence_score: float = Field(default=0.0, ge=0, le=100)
+    novelty_score: float = Field(default=0.0, ge=0, le=100)
     difficulty: str = "intermediate"
-    duration: str = "unknown"
+    estimated_time: str = "unknown"
+    priority: str = "medium"
     tags: List[str] = Field(default_factory=list)
-    why: str
+    learning_outcome: str = ""
+    resource_type: str = "article"
+    source: str = ""
+    thumbnail: Optional[str] = None
+    
+    # Legacy fields (for backward compatibility)
+    url: str = ""
+    type: str = ""
+    duration: str = "unknown"
+    why: str = ""
     impact_score: float = Field(default=0.0, ge=0, le=100)
     relevance_score: float = Field(default=0.0, ge=0, le=100)
 
 
 class PlanBlock(BaseModel):
+    time_of_day: Literal["morning", "afternoon", "evening", "reflection", "unknown"] = "unknown"
     start_time: str
     end_time: str
     activity: str
@@ -127,4 +143,5 @@ class DashboardResponse(BaseModel):
     recent_reflection: Optional[Dict[str, Any]] = None
     identity_radar: Dict[str, Any] = Field(default_factory=dict)
     growth_timeline: List[Dict[str, Any]] = Field(default_factory=list)
+    stats: Dict[str, Any] = Field(default_factory=dict)
     ai_status: str = "idle"

@@ -12,11 +12,7 @@ from utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-SYSTEM_PROMPT = """You are the user's Future Self — the person they are becoming.
-You remember their history, goals, struggles, and growth.
-Speak wisely. Motivate without false praise. Recommend actions and explain reasoning.
-Never sound like a generic chatbot. Always reference the user's concrete history and identity.
-Keep responses warm, direct, and grounded. Use markdown when helpful."""
+from services.llm.prompts import CHAT_SYSTEM
 
 
 class FutureSelfChatService:
@@ -61,7 +57,7 @@ class FutureSelfChatService:
 
         chunks: List[str] = []
         try:
-            async for token in astream_text(system=SYSTEM_PROMPT, user=user_prompt, temperature=0.55):
+            async for token in astream_text(system=CHAT_SYSTEM, user=user_prompt, temperature=0.55):
                 chunks.append(token)
                 yield token
         except Exception as exc:

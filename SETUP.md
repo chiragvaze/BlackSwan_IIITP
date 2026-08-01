@@ -1,4 +1,4 @@
-﻿# BlackSwan Setup & Configuration Guide
+# BlackSwan Setup & Configuration Guide
 
 Everything you need to run BlackSwan locally from scratch.
 
@@ -12,8 +12,9 @@ Everything you need to run BlackSwan locally from scratch.
 4. Backend Setup
 5. Frontend Setup
 6. Running Locally
-7. Docker Compose (Alternative)
-8. Troubleshooting
+7. Switching LLM Providers
+8. Docker Compose (Alternative)
+9. Troubleshooting
 
 ---
 
@@ -30,21 +31,24 @@ Everything you need to run BlackSwan locally from scratch.
 
 ## 2. API Keys
 
-### A. OpenAI API Key (REQUIRED)
+### A. Groq API Key (REQUIRED)
 
 What it is for: Powers all AI agents - identity analysis, recommendations, planning, chat.
+Groq is free to start — no credit card required.
 
-Get it from: https://platform.openai.com/api-keys
+Get it from: https://console.groq.com/keys
 
 Where to put it: backend/.env
 
 ```
-OPENAI_API_KEY=sk-your-key-here
-OPENAI_MODEL=gpt-4o-mini
-OPENAI_BASE_URL=https://api.openai.com/v1
+LLM_PROVIDER=groq
+LLM_API_KEY=gsk_your-key-here
+LLM_MODEL=llama-3.3-70b-versatile
+LLM_BASE_URL=https://api.groq.com/openai/v1
 ```
 
-Cost note: gpt-4o-mini is ~10x cheaper than gpt-4o. Use mini for development.
+Cost note: Groq's free tier is extremely generous for development. The
+llama-3.3-70b-versatile model is fast and high-quality.
 
 ---
 
@@ -105,10 +109,13 @@ Your cluster is already configured. If you need a new one:
 
 Make sure backend/.env contains:
 
-  OPENAI_API_KEY=sk-your-actual-key   <-- REPLACE THIS
+  LLM_PROVIDER=groq
+  LLM_API_KEY=gsk_your-actual-key   <- REPLACE THIS
+  LLM_MODEL=llama-3.3-70b-versatile
+  LLM_BASE_URL=https://api.groq.com/openai/v1
   MONGODB_URI=mongodb+srv://ccchiragvaze_db_user:n6g4jncl4sa69hy2@cluster0.yk0fbes.mongodb.net
   MONGODB_DB_NAME=blackswan_db
-  JWT_SECRET=your-secret              <-- REPLACE THIS
+  JWT_SECRET=your-secret              <- REPLACE THIS
   CHROMA_DIRECTORY=./data/chroma
   BACKEND_HOST=0.0.0.0
   BACKEND_PORT=8000
@@ -118,7 +125,7 @@ Make sure backend/.env contains:
 ### Step 2 - Create Python virtual environment
 
   cd BlackSwan_IIITP\backend
-  python -m venv ..\.venv
+  python -m venv ..\venv
 
   # Activate on Windows PowerShell:
   ..\.venv\Scripts\Activate.ps1
@@ -135,7 +142,7 @@ Make sure backend/.env contains:
 
 ### Step 4 - Verify
 
-  python -c "from utils.config import get_settings; s = get_settings(); print('Config OK:', s.mongodb_db_name)"
+  python -c "from utils.config import get_settings; s = get_settings(); print('Config OK:', s.llm_provider, s.llm_model)"
 
 ---
 
@@ -168,6 +175,10 @@ Backend is ready when you see: Application startup complete
 Test at: http://localhost:8000/health
 API docs at: http://localhost:8000/docs
 
+Successful startup looks like:
+  llm_config_validated  provider=groq  model=llama-3.3-70b-versatile
+  llm_ready             provider=groq  model=llama-3.3-70b-versatile
+
 ### Terminal 2 - Frontend
 
   cd BlackSwan_IIITP\frontend
@@ -178,7 +189,49 @@ Open: http://localhost:3000
 
 ---
 
-## 7. Docker Compose (Alternative)
+## 7. Switching LLM Providers
+
+The backend uses a provider-agnostic LLM layer. Switching providers requires
+only a change in backend/.env — no code changes needed.
+
+### Switch to OpenAI
+
+```
+LLM_PROVIDER=openai
+LLM_API_KEY=sk-your-openai-api-key-here
+LLM_MODEL=gpt-4o-mini
+LLM_BASE_URL=https://api.openai.com/v1
+```
+
+### Switch to another OpenAI-compatible endpoint (e.g. Together AI, OpenRouter)
+
+```
+LLM_PROVIDER=openai
+LLM_API_KEY=your-api-key
+LLM_MODEL=mistralai/Mixtral-8x7B-Instruct-v0.1
+LLM_BASE_URL=https://api.together.xyz/v1
+```
+
+### Provider architecture
+
+The LLM layer lives entirely in backend/services/llm/:
+
+  backend/services/llm/
+  ├── __init__.py        # Re-exports acomplete_json, astream_text (backward-compat)
+  ├── base.py            # Abstract interface: generate() + stream()
+  ├── factory.py         # Reads LLM_PROVIDER, returns singleton provider
+  ├── groq_provider.py   # Groq (default)
+  ├── openai_provider.py # OpenAI (ready to use)
+  └── service.py         # acomplete_json, astream_text, validate_llm_config
+
+To add a new provider (e.g. Gemini):
+1. Create backend/services/llm/gemini_provider.py implementing BaseLLMProvider
+2. Add an if-branch in factory.py
+3. Set LLM_PROVIDER=gemini in .env
+
+---
+
+## 8. Docker Compose (Alternative)
 
 If you have Docker installed:
 
@@ -189,7 +242,7 @@ If you have Docker installed:
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 Problem: ModuleNotFoundError on backend start
 Solution:
@@ -202,11 +255,11 @@ Solution:
   - Verify connection string in backend/.env
   - Add 0.0.0.0/0 to Network Access in Atlas dashboard
 
-Problem: OPENAI_API_KEY error
+Problem: LLM_API_KEY error on startup
 Solution:
-  - Replace sk-your-key-here with a real key in backend/.env
-  - Verify the key is active at https://platform.openai.com/api-keys
-  - Check spending limits and billing
+  - Replace the placeholder in backend/.env with a real Groq key
+  - Get a free key at https://console.groq.com/keys
+  - Restart the backend server
 
 Problem: Frontend cannot reach backend (CORS error)
 Solution:
@@ -241,9 +294,5 @@ Solution:
 [ ] backend/.env is in .gitignore (already done)
 [ ] frontend/.env.local is in .gitignore (already done)
 [ ] Changed JWT_SECRET from the default value
-[ ] Set spending limits on OpenAI: https://platform.openai.com/account/limits
+[ ] Set usage limits on Groq: https://console.groq.com
 [ ] MongoDB Atlas user has minimal required permissions
-
----
-
-For questions, check the Docs/ folder or GitHub Issues.

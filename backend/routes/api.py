@@ -21,7 +21,7 @@ from database.repositories.domain import (
     UserRepository,
 )
 from memory.services import LongTermMemoryService, ShortTermMemoryService
-from schemas.agents import AgentRunRequest, ChatRequest, ReflectionInput
+from schemas.agents import AgentRunRequest, ChatRequest, RecommendationActionRequest, ReflectionInput
 from services.chat_service import FutureSelfChatService
 from services.pipeline_service import PipelineService
 from utils.dependencies import (
