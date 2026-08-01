@@ -1,0 +1,18 @@
+{
+  "name": "FutureSelf OS",
+  "short_name": "FutureSelf",
+  "description": "Agentic AI Operating System for identity-aligned personal growth",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f14",
+  "theme_color": "#0a0f14",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
