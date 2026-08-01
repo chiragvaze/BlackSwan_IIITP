@@ -1,0 +1,26 @@
+export const themeTokens = {
+  dark: {
+    background: "#0a0f14",
+    foreground: "#e8eef4",
+    muted: "#8b9aab",
+    card: "rgba(18, 28, 38, 0.72)",
+    border: "rgba(120, 160, 180, 0.18)",
+    accent: "#2dd4bf",
+    accentSecondary: "#22d3ee",
+    highlight: "#f59e0b",
+    danger: "#f87171",
+    success: "#34d399",
+  },
+  light: {
+    background: "#f3f7fa",
+    foreground: "#0f1720",
+    muted: "#5a6b7c",
+    card: "rgba(255, 255, 255, 0.78)",
+    border: "rgba(30, 60, 80, 0.12)",
+    accent: "#0d9488",
+    accentSecondary: "#0891b2",
+    highlight: "#d97706",
+    danger: "#dc2626",
+    success: "#059669",
+  },
+} as const;

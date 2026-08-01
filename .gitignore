@@ -1,0 +1,17 @@
+.env
+.env.local
+**/.venv/
+**/node_modules/
+**/__pycache__/
+**/.pytest_cache/
+**/data/chroma/
+**/.next/
+**/*.pyc
+.DS_Store
+backend/.env
+frontend/.env.local
+coverage/
+.mypy_cache/
+.ruff_cache/
+dist/
+*.egg-info/
