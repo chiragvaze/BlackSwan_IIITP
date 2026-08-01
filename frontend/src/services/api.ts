@@ -7,6 +7,7 @@ import type {
   DailyPlan,
   GrowthTimelineItem,
   OnboardingPayload,
+  RecommendationActionPayload,
   RecommendationItem,
   ReflectionInput,
   ReflectionResult,
@@ -52,6 +53,14 @@ export const recommendationsApi = {
     ),
   history: () =>
     apiClient<{ items: unknown[] }>("/api/recommendations/history"),
+  feedback: (data: RecommendationActionPayload) =>
+    apiClient<{ user: User; entry: Record<string, unknown> }>(
+      "/api/recommendations/feedback",
+      {
+        method: "POST",
+        body: data,
+      }
+    ),
 };
 
 export const plannerApi = {

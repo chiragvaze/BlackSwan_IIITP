@@ -54,15 +54,25 @@ export interface OnboardingPayload {
 export interface RecommendationItem {
   title: string;
   description: string;
+  summary?: string;
   type: string;
+  content_type?: string;
   source: string;
   url?: string;
   difficulty?: string;
   duration?: string;
   tags?: string[];
   why: string;
+  author?: string;
   impact_score?: number;
   relevance_score?: number;
+  match_score?: number;
+}
+
+export interface RecommendationActionPayload {
+  action: "like" | "dislike" | "bookmark" | "hide" | "complete";
+  item: RecommendationItem;
+  relevance_score?: number | null;
 }
 
 export interface PlanBlock {

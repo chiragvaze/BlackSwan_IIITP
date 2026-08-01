@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { recommendationsApi } from "@/services/api";
-import type { RecommendationItem } from "@/types";
+import type { RecommendationActionPayload, RecommendationItem } from "@/types";
 
 export function useTodayRecommendations() {
   return useQuery({
@@ -22,6 +22,18 @@ export function useRecommendationHistory() {
     queryFn: async () => {
       const data = await recommendationsApi.history();
       return data.items ?? [];
+    },
+  });
+}
+
+export function useRecommendationFeedback() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: RecommendationActionPayload) => recommendationsApi.feedback(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

@@ -15,6 +15,7 @@ from database.repositories.domain import (
     ReflectionRepository,
     UserRepository,
 )
+from database.repositories.base import utcnow
 from memory.services import LongTermMemoryService, ShortTermMemoryService
 from orchestration.orchestrator import OrchestratorService
 from schemas.agents import AgentRunRequest, BehaviorInput, ReflectionInput
@@ -101,6 +102,45 @@ class PipelineService:
                 reflection.get("insights") or "Reflection captured",
                 reflection,
             )
+
+    async def record_recommendation_feedback(
+        self,
+        user: Dict[str, Any],
+        payload: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        profile = dict(user.get("profile") or {})
+        feedback_history = list(profile.get("recommendation_feedback") or [])
+        bookmarks = list(profile.get("bookmarks") or [])
+
+        entry = {
+            "action": payload.get("action"),
+            "item": payload.get("item") or {},
+            "relevance_score": payload.get("relevance_score"),
+            "created_at": utcnow().isoformat(),
+        }
+        feedback_history.append(entry)
+        profile["recommendation_feedback"] = feedback_history[-50:]
+
+        if entry["action"] in {"bookmark", "complete"}:
+            bookmarks.append(
+                {
+                    "title": (entry["item"] or {}).get("title"),
+                    "source": (entry["item"] or {}).get("source"),
+                    "url": (entry["item"] or {}).get("url"),
+                    "type": (entry["item"] or {}).get("type"),
+                    "created_at": entry["created_at"],
+                }
+            )
+            profile["bookmarks"] = bookmarks[-50:]
+
+        updated = await self.users.update_one({"_id": user["id"]}, {"profile": profile})
+        await self.timeline_repo.add_event(
+            user["id"],
+            "recommendation_feedback",
+            f'{entry["action"].title()} recommendation',
+            entry,
+        )
+        return {"user": updated or user, "entry": entry}
 
     async def run_pipeline(self, user: Dict[str, Any], request: AgentRunRequest) -> Dict[str, Any]:
         profile = await self._profile(user)

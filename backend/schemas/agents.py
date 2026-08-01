@@ -107,6 +107,12 @@ class AgentRunRequest(BaseModel):
     force_refresh: bool = False
 
 
+class RecommendationActionRequest(BaseModel):
+    action: Literal["like", "dislike", "bookmark", "hide", "complete"]
+    item: RecommendationItem
+    relevance_score: Optional[float] = Field(default=None, ge=0, le=100)
+
+
 class DashboardResponse(BaseModel):
     growth_score: float
     mood: str

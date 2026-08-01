@@ -58,6 +58,7 @@ async def run_curator_agent(
     gap: GrowthGap | Dict[str, Any],
     *,
     available_minutes: int = 60,
+    user_profile: Dict[str, Any] | None = None,
 ) -> List[RecommendationItem]:
     identity_model = (
         identity if isinstance(identity, FutureIdentity) else FutureIdentity.model_validate(identity)
@@ -76,6 +77,14 @@ async def run_curator_agent(
         f"{gap_model.biggest_weakness} {gap_model.immediate_improvement_area} "
         f"{' '.join(identity_model.skills)} {' '.join(identity_model.interests)}"
     )
+    profile_context = ""
+    if user_profile:
+        bookmarks = user_profile.get("bookmarks") or []
+        feedback = user_profile.get("recommendation_feedback") or []
+        profile_context = (
+            f"\nRecent bookmarks: {bookmarks[:5]}"
+            f"\nRecent recommendation feedback: {feedback[:5]}"
+        )
     retrieved = search_resources(query, n_results=10)
     if not retrieved:
         upsert_resources(SEED_RESOURCES)
@@ -115,6 +124,7 @@ async def run_curator_agent(
                 f"Future Identity:\n{identity_model.model_dump_json(indent=2)}\n\n"
                 f"Growth Gap:\n{gap_model.model_dump_json(indent=2)}\n\n"
                 f"Available minutes today: {available_minutes}\n\n"
+                f"User profile context:{profile_context}\n\n"
                 f"Candidate resources:\n{retrieved}"
             ),
             schema=RankedRecommendations,

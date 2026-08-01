@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     default: APP_NAME,
     template: `%s · ${APP_NAME}`,
   },
-  description: "Agentic AI Operating System for identity-aligned personal growth",
+  description: "BlackSwan AI — Discover opportunities, become your best self. AI-powered personal growth curator.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0f14",
-  colorScheme: "dark light",
+  themeColor: "#060612",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({

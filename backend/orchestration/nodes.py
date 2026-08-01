@@ -71,7 +71,13 @@ async def curator_node(state: AgentState) -> AgentState:
     identity = state.get("identity") or {}
     gap = state.get("gap") or {}
     minutes = int(state.get("available_minutes") or 60)
-    items = await run_curator_agent(identity, gap, available_minutes=minutes)
+    user_profile = state.get("user_profile") or {}
+    items = await run_curator_agent(
+        identity,
+        gap,
+        available_minutes=minutes,
+        user_profile=user_profile,
+    )
     payload = [item.model_dump() for item in items]
     return {
         "recommendations": payload,

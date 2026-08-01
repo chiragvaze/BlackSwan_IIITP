@@ -223,6 +223,15 @@ async def recommendations_history(
     return {"items": items}
 
 
+@router.post("/recommendations/feedback")
+async def recommendation_feedback(
+    payload: RecommendationActionRequest,
+    user: Annotated[dict, Depends(get_current_user)],
+    pipeline: Annotated[PipelineService, Depends(get_pipeline)],
+) -> Dict[str, Any]:
+    return await pipeline.record_recommendation_feedback(user, payload.model_dump())
+
+
 @router.get("/planner/today")
 async def planner_today(
     user: Annotated[dict, Depends(get_current_user)],
