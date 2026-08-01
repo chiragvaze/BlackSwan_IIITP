@@ -85,7 +85,6 @@ def get_chat_service(
     recommendation_repo: Annotated[RecommendationRepository, Depends(get_recommendation_repo)],
     reflection_repo: Annotated[ReflectionRepository, Depends(get_reflection_repo)],
     timeline_repo: Annotated[GrowthTimelineRepository, Depends(get_timeline_repo)],
-    stm_repo=Depends(get_stm_repo),
 ) -> FutureSelfChatService:
     ltm = LongTermMemoryService(
         users,
@@ -96,15 +95,7 @@ def get_chat_service(
         timeline_repo,
         chat_repo,
     )
-    stm = ShortTermMemoryService(stm_repo)
-    return FutureSelfChatService(
-        chat_repo,
-        ltm,
-        stm,
-        users,
-        identity_repo,
-        recommendation_repo,
-    )
+    return FutureSelfChatService(chat_repo, ltm)
 
 
 @router.post("/agents/pipeline")
@@ -266,24 +257,6 @@ async def chat(
     user: Annotated[dict, Depends(get_current_user)],
     chat_service: Annotated[FutureSelfChatService, Depends(get_chat_service)],
 ):
-    async def event_generator() -> AsyncIterator[Dict[str, str]]:
-        async for event in chat_service.stream_events(user["id"], payload.message):
-            yield {
-                "event": str(event.get("type") or "message"),
-                "data": json.dumps(event, default=str),
-            }
-
-    return EventSourceResponse(event_generator())
-
-
-@router.post("/chat/text")
-async def chat_text(
-    payload: ChatRequest,
-    user: Annotated[dict, Depends(get_current_user)],
-    chat_service: Annotated[FutureSelfChatService, Depends(get_chat_service)],
-):
-    """Plain-text streaming fallback for simple clients."""
-
     async def generate() -> AsyncIterator[bytes]:
         async for token in chat_service.stream_reply(user["id"], payload.message):
             yield token.encode("utf-8")

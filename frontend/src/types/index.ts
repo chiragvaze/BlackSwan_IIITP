@@ -59,13 +59,10 @@ export interface RecommendationItem {
   url?: string;
   difficulty?: string;
   duration?: string;
-  estimated_time?: string;
   tags?: string[];
   why: string;
   impact_score?: number;
-  identity_impact_score?: number;
   relevance_score?: number;
-  priority?: "low" | "medium" | "high";
 }
 
 export interface PlanBlock {
@@ -144,8 +141,6 @@ export interface ChatMessage {
   role: "user" | "assistant" | "system";
   content: string;
   created_at?: string;
-  recommendations?: RecommendationItem[];
-  status?: string;
 }
 
 export interface AppSettings {

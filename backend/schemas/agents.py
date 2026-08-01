@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 
 class FutureIdentity(BaseModel):
@@ -38,32 +38,16 @@ class GrowthGap(BaseModel):
 
 class RecommendationItem(BaseModel):
     title: str
-    description: str = ""
-    type: str = "article"
-    source: str = "unknown"
+    description: str
+    type: str
+    source: str
     url: str = ""
     difficulty: str = "intermediate"
     duration: str = "unknown"
-    estimated_time: str = ""
     tags: List[str] = Field(default_factory=list)
     why: str
     impact_score: float = Field(default=0.0, ge=0, le=100)
-    identity_impact_score: float = Field(default=0.0, ge=0, le=100)
     relevance_score: float = Field(default=0.0, ge=0, le=100)
-    priority: Literal["low", "medium", "high"] = "medium"
-
-    @model_validator(mode="after")
-    def sync_aliases(self) -> "RecommendationItem":
-        if not self.estimated_time:
-            self.estimated_time = self.duration or "unknown"
-        if not self.duration or self.duration == "unknown":
-            self.duration = self.estimated_time or "unknown"
-        if self.identity_impact_score <= 0 and self.impact_score > 0:
-            self.identity_impact_score = self.impact_score
-        if self.impact_score <= 0 and self.identity_impact_score > 0:
-            self.impact_score = self.identity_impact_score
-        return self
-
 
 
 class PlanBlock(BaseModel):
